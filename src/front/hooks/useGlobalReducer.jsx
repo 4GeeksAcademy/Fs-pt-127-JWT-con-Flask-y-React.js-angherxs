@@ -11,14 +11,41 @@ const StoreContext = createContext()
 export function StoreProvider({ children }) {
     // Initialize reducer with the initial state.
     const [store, dispatch] = useReducer(storeReducer, initialStore())
+
+    const actions = {
+        login: async (email, password) => {
+            try {
+                const resp = await fetch(import.meta.env.VITE_BACKEND_URL + "/api/login", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await resp.json();
+
+                if (resp.ok) {
+                    sessionStorage.setItem("token", data.token);
+                    return true;
+                }
+
+                return false;
+            } catch (error) {
+                console.log(error);
+                return false;
+            }
+        }
+    };
+
     // Provide the store and dispatch method to all child components.
-    return <StoreContext.Provider value={{ store, dispatch }}>
+    return <StoreContext.Provider value={{ store, dispatch, actions }}>
         {children}
     </StoreContext.Provider>
 }
 
 // Custom hook to access the global state and dispatch function.
 export default function useGlobalReducer() {
-    const { dispatch, store } = useContext(StoreContext)
-    return { dispatch, store };
+    const context = useContext(StoreContext)
+    return context;
 }
